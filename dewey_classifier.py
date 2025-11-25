@@ -229,32 +229,6 @@ class DeweyOrganizer:
                 return category
         return None
 
-def build_prompt(file_path: Path, snippet: str) -> str:
-    category_list = "\n".join(f"{c.code}: {c.label}" for c in DEWEY_CATEGORIES)
-    preview = snippet[:2000] if snippet else "(no readable text extracted)"
-    return (
-        f"File name: {file_path.name}\n"
-        f"Extension: {file_path.suffix or '(none)'}\n"
-        f"Size: {file_path.stat().st_size} bytes\n"
-        "Available Dewey top-level classes:\n"
-        f"{category_list}\n\n"
-        "Choose the single best code. Do not invent new codes.\n"
-        f"Content preview:\n{preview}"
-    )
-
-
-def parse_code_from_response(content: str) -> str:
-    try:
-        data = json.loads(content)
-        code = str(data.get("code", "")).strip()
-        if code:
-            return code
-    except Exception:
-        pass
-    for category in DEWEY_CATEGORIES:
-        if category.code in content:
-            return category.code
-    return ""
 
     def _handle_file(self, path: Path, category: DeweyCategory) -> None:
         folder_name = f"{category.code}_{category.label.replace(' ', '_')}"
@@ -283,6 +257,34 @@ def parse_code_from_response(content: str) -> str:
         lines.append("\nMode: " + ("MOVE" if self.move_files else "CATALOG ONLY"))
         lines.append(f"Output folder: {self.output}")
         return "\n".join(lines)
+
+
+def build_prompt(file_path: Path, snippet: str) -> str:
+    category_list = "\n".join(f"{c.code}: {c.label}" for c in DEWEY_CATEGORIES)
+    preview = snippet[:2000] if snippet else "(no readable text extracted)"
+    return (
+        f"File name: {file_path.name}\n"
+        f"Extension: {file_path.suffix or '(none)'}\n"
+        f"Size: {file_path.stat().st_size} bytes\n"
+        "Available Dewey top-level classes:\n"
+        f"{category_list}\n\n"
+        "Choose the single best code. Do not invent new codes.\n"
+        f"Content preview:\n{preview}"
+    )
+
+
+def parse_code_from_response(content: str) -> str:
+    try:
+        data = json.loads(content)
+        code = str(data.get("code", "")).strip()
+        if code:
+            return code
+    except Exception:
+        pass
+    for category in DEWEY_CATEGORIES:
+        if category.code in content:
+            return category.code
+    return ""
 
 
 def parse_args() -> argparse.Namespace:
